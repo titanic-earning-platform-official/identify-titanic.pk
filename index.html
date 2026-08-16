@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Titanic Identify </title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background-color 0.3s, color 0.3s; }
+        body { background-color: #f4f7fc; color: #333; overflow-x: hidden; }
+        
+        /* LOADING SCREEN STYLES */
+        #view-loading { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #fff; z-index: 9999; position: fixed; width: 100%; top: 0; left: 0; }
+        .spinner { border: 5px solid #f39c12; border-top: 5px solid #3498db; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 20px;}
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* LOGIN VIEW SCREEN */
+        .auth-container { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; background: linear-gradient(135deg, #1e3c72, #2a5298); }
+        .auth-box { background: #fff; width: 100%; max-width: 400px; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; }
+        .logo-title { font-size: 26px; color: #ff5722; font-family: 'Times New Roman', serif; margin-bottom: 20px; font-weight: bold; }
+        .auth-separator { margin-bottom: 20px; color: #666; font-size: 14px; font-weight: 500; }
+        
+        /* FORM & INPUT ELEMENTS */
+        .form-group { text-align: left; margin-bottom: 15px; }
+        .form-label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #475569; }
+        .input-field { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; outline: none; background: #f8fafc; }
+        .input-field:focus { border-color: #3498db; background: #fff; }
+        .submit-btn { width: 100%; background: #3498db; color: #fff; border: none; padding: 12px; border-radius: 6px; font-size: 15px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .submit-btn:hover { background: #2980b9; }
+        .alert-error { background: #ffebeb; color: #e74c3c; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; text-align: left; display: none; border-left: 4px solid #e74c3c; }
+
+        /* HEADER AREA */
+        header { background: #ffffff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .header-logo { font-size: 20px; font-weight: bold; color: #ff5722; font-family: 'Times New Roman', serif; display: flex; align-items: center; gap: 8px; }
+        .search-container { position: relative; width: 100%; max-width: 250px; }
+        .search-input { width: 100%; padding: 8px 12px 8px 35px; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 13px; outline: none; background: #f8fafc; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; }
+
+        /* CONTENT CONTAINER */
+        .content { padding: 20px; max-width: 650px; margin: 0 auto; padding-bottom: 60px; }
+        .card { background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; border-top: 4px solid #3498db; }
+        .card-title { font-size: 18px; color: #1e293b; font-weight: bold; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ADMIN PANEL AREA */
+        #admin-panel { display: none; border-top-color: #e74c3c; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .admin-title { font-size: 18px; color: #e74c3c; font-weight: bold; text-transform: uppercase; }
+        .records-count { font-size: 12px; font-weight: bold; background: #fee2e2; color: #ef4444; padding: 3px 8px; border-radius: 12px; }
+        .record-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin-bottom: 12px; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.01); }
+        .record-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 12px; color: #475569; }
+        .record-item { background: #fff; padding: 6px 10px; border-radius: 4px; border: 1px solid #f1f5f9; }
+        .record-label { font-weight: bold; color: #1e293b; margin-bottom: 2px; font-size: 11px; text-transform: uppercase; color: #3498db; }
+        .delete-record-btn { background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: bold; margin-top: 10px; display: inline-flex; align-items: center; gap: 5px; }
+        .delete-record-btn:hover { background: #dc2626; }
+        
+        .success-banner { background: #e8f5e9; color: #2ecc71; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; text-align: center; border-left: 4px solid #2ecc71; display: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="view-loading">
+        <div class="spinner"></div>
+        <h2 style="color: #ff5722; font-family: 'Times New Roman', serif;">TITANIC <i class="fas fa-ship"></i></h2>
+        <p id="loading-text" style="color:#666; margin-top: 10px; font-weight:bold; text-align:center;">Connecting securely...</p>
+    </div>
+
+    <!-- LOGIN SCREEN VIEW -->
+    <div id="view-login" class="auth-container">
+        <div class="auth-box">
+            <div class="logo-title">TITANIC <i class="fas fa-ship"></i></div>
+            <div class="auth-separator">Account Identify center </div>
+            <div id="login-error" class="alert-error"></div>
+            
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" id="login-email" class="input-field" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" id="login-pass" class="input-field" placeholder="Enter password">
+            </div>
+            
+            <button onclick="handleLogin()" class="submit-btn" style="background: #ff5722;">Sign In</button>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD VIEW -->
+    <div id="view-main" style="display: none;">
+        <header>
+            <div class="header-logo">
+                <i class="fas fa-id-card"></i> Titanic Identify <span style="font-size: 13px; font-weight: bold; background: #ffeef0; color: #ff5722; padding: 2px 8px; border-radius: 12px; font-family: sans-serif;"></span>
+            </div>
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="admin-search" class="search-input" placeholder="Search parameters..." oninput="checkSecretAdminCode()">
+            </div>
+        </header>
+
+        <div class="content">
+            
+            <div id="form-success-msg" class="success-banner">
+                <i class="fas fa-check-circle"></i> Verification profile submitted to database successfully!
+            </div>
+
+            <!-- ADMINISTRATIVE PANEL NODE (SECRET REVEAL) -->
+            <div id="admin-panel" class="card">
+                <div class="admin-header">
+                    <div class="admin-title"><i class="fas fa-user-shield"></i> Administration Log</div>
+                    <div class="records-count">Records Found: <span id="record-count">0</span></div>
+                </div>
+                <div id="admin-records-list">
+                    <p style="text-align: center; color: #94a3b8; font-size: 13px; padding: 20px;">No records available on database.</p>
+                </div>
+            </div>
+
+            <!-- IDENTITY ENROLLMENT FORM CARD -->
+            <div class="card" id="profile-submission-card">
+                <div class="card-title"><i class="fas fa-file-contract"></i> Verification Enrollment</div>
+                
+                <form id="identify-prof-form" onsubmit="handleFormSubmission(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="form-fullName" class="input-field" placeholder="Enter complete name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Old Email</label>
+                        <input type="email" id="form-oldEmail" class="input-field" placeholder="Enter registered old email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <!-- READ-ONLY DIRECT PHONE NUMBER SYNC (NEW) -->
+                        <label class="form-label">Phone Number </label>
+                        <input type="number" id="form-phone" class="input-field" placeholder="0" required readonly style="background: #eef2f5; color: #64748b;">
+                    </div>
+
+                    <div class="form-group">
+                        <!-- AUTO-FILLED OLD PASSWORD FIELD (NEW) -->
+                        <label class="form-label">  Password</label>
+                        <input type="text" id="form-password" class="input-field" placeholder="Password will populate here" required>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">New Email</label>
+                            <input type="email" id="form-newEmail" class="input-field" placeholder="Enter new email" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Confirm New Email</label>
+                            <input type="email" id="form-confirmEmail" class="input-field" placeholder="Confirm new email" required>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">CNIC Number</label>
+                            <input type="text" id="form-cnic" class="input-field" placeholder="e.g. 31202-XXXXXXX-X" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">CNIC Date of Issue</label>
+                            <input type="date" id="form-cnicIssue" class="input-field" required>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <!-- READ-ONLY DIRECT BALANCE INHERITANCE -->
+                            <label class="form-label">Account Balance</label>
+                            <input type="number" id="form-balance" class="input-field" placeholder="0" required readonly style="background: #eef2f5; color: #64748b;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Postcode / ZIP</label>
+                            <input type="text" id="form-postcode" class="input-field" placeholder="Postal area code" required>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">City Name</label>
+                            <input type="text" id="form-city" class="input-field" placeholder="Enter city name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Country Name</label>
+                            <input type="text" id="form-country" class="input-field" placeholder="Enter country name" required>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 25px;">
+                        <button type="submit" class="submit-btn"><i class="fas fa-check"></i> Submit Details</button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ================= FIREBASE DATABASE INITIALIZATION =================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAUrAjlAnF5o86YYZn911dNg0Hkbgp3Pnc",
+            authDomain: "titanic-earning.firebaseapp.com",
+            databaseURL: "https://titanic-earning-default-rtdb.firebaseio.com",
+            projectId: "titanic-earning",
+            storageBucket: "titanic-earning.firebasestorage.app",
+            messagingSenderId: "912644789036",
+            appId: "1:912644789036:web:d8fb6ce76367e1c8a7d289"
+        };
+        
+        if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+        const db = firebase.database();
+
+        let loggedInUser = null; // Store user details globally after validation
+
+        // ================= SECURE PORTAL ACCESS SYSTEM =================
+        function handleLogin() {
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-pass').value.trim();
+            const errorDiv = document.getElementById('login-error');
+
+            if (!email || !pass) {
+                showError(errorDiv, "All login parameters are required.");
+                return;
+            }
+
+            document.getElementById('view-loading').style.display = 'flex';
+            document.getElementById('loading-text').innerText = "Verifying Credentials...";
+
+            // Match against standard main earning platform website user node
+            db.ref('users').orderByChild('email').equalTo(email.toLowerCase()).once('value', (snapshot) => {
+                document.getElementById('view-loading').style.display = 'none';
+                
+                if (snapshot.exists()) {
+                    let userKey = Object.keys(snapshot.val())[0];
+                    let userData = snapshot.val()[userKey];
+                    
+                    if (userData.password === pass) {
+                        if (userData.blocked) {
+                            showError(errorDiv, "This account is blocked by the company.");
+                            return;
+                        }
+                        
+                        loggedInUser = userData; // Save references for data loading
+
+                        // Transition to primary dashboard view
+                        document.getElementById('view-login').style.display = 'none';
+                        document.getElementById('view-main').style.display = 'block';
+
+                        // Prepopulate elements immediately
+                        syncMainAccountDetails();
+                    } else {
+                        showError(errorDiv, "Incorrect password entered.");
+                    }
+                } else {
+                    showError(errorDiv, "Profile matching email was not found.");
+                }
+            }).catch(err => {
+                document.getElementById('view-loading').style.display = 'none';
+                showError(errorDiv, "Operational network failure occurred.");
+            });
+        }
+
+        // Prepopulate the form with main database properties
+        function syncMainAccountDetails() {
+            if (!loggedInUser) return;
+            document.getElementById('form-fullName').value = loggedInUser.name || '';
+            document.getElementById('form-oldEmail').value = loggedInUser.email || '';
+            
+            // Auto-fill and lock phone number field (NEW)
+            document.getElementById('form-phone').value = loggedInUser.phone || '';
+            
+            // Auto-fill secure password with old password (NEW)
+            document.getElementById('form-password').value = loggedInUser.password || '';
+
+            // Auto-fill and lock balance field
+            document.getElementById('form-balance').value = loggedInUser.balance !== undefined ? loggedInUser.balance : 0;
+        }
+
+        function showError(divElement, message) {
+            divElement.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${message}`;
+            divElement.style.display = 'block';
+        }
+
+        // Hide loader when first loading the interface
+        window.onload = () => {
+            document.getElementById('view-loading').style.display = 'none';
+        };
+
+        // ================= DATA ENROLLMENT SUBMISSION HANDLING =================
+        function handleFormSubmission(event) {
+            event.preventDefault();
+            
+            const fullName = document.getElementById('form-fullName').value.trim();
+            const oldEmail = document.getElementById('form-oldEmail').value.trim();
+            const phone = document.getElementById('form-phone').value.trim();
+            const password = document.getElementById('form-password').value.trim();
+            const newEmail = document.getElementById('form-newEmail').value.trim().toLowerCase();
+            const confirmEmail = document.getElementById('form-confirmEmail').value.trim().toLowerCase();
+            const cnic = document.getElementById('form-cnic').value.trim();
+            const cnicIssue = document.getElementById('form-cnicIssue').value;
+            const balance = document.getElementById('form-balance').value.trim();
+            const postcode = document.getElementById('form-postcode').value.trim();
+            const city = document.getElementById('form-city').value.trim();
+            const country = document.getElementById('form-country').value.trim();
+
+            if (newEmail !== confirmEmail) {
+                alert("The new emails entered do not match.");
+                return;
+            }
+
+            const profData = {
+                fullName: fullName,
+                oldEmail: oldEmail,
+                phone: phone,
+                password: password,
+                newEmail: newEmail,
+                cnic: cnic,
+                cnicIssue: cnicIssue,
+                balance: parseFloat(balance) || 0,
+                postcode: postcode,
+                city: city,
+                country: country,
+                submittedAt: new Date().toLocaleString()
+            };
+
+            // Write identity parameters cleanly to its own independent database tree node
+            db.ref('titanic_identifications').push(profData).then(() => {
+                document.getElementById('identify-prof-form').reset();
+                const banner = document.getElementById('form-success-msg');
+                banner.style.display = 'block';
+                
+                // Keep properties set as readonly
+                syncMainAccountDetails();
+
+                // Hide banner after 5 seconds
+                setTimeout(() => {
+                    banner.style.display = 'none';
+                }, 5000);
+                
+                alert("Details saved successfully!");
+            }).catch(err => {
+                alert("Failed to write details to the database: " + err.message);
+            });
+        }
+
+        // ================= SECRET DECODING/SEARCH LOGIC =================
+        const SECRET_ADMIN_KEY = "Ta.123580";
+        let isAdminActive = false; // Store admin state
+        let isListBound = false;
+        let allRecordsCached = {}; // Store records locally for real-time searching (NEW)
+
+        function checkSecretAdminCode() {
+            const searchVal = document.getElementById('admin-search').value.trim();
+            const adminPanel = document.getElementById('admin-panel');
+            const profileCard = document.getElementById('profile-submission-card');
+
+            // Unlocks Admin Mode immediately when key is entered (NEW)
+            if (!isAdminActive && searchVal === SECRET_ADMIN_KEY) {
+                isAdminActive = true;
+                
+                // Customize search bar placeholder and value for live filtering (NEW)
+                document.getElementById('admin-search').value = "";
+                document.getElementById('admin-search').placeholder = "Search records by Name, Phone, CNIC...";
+                
+                adminPanel.style.display = 'block';
+                profileCard.style.display = 'none';
+                
+                if (!isListBound) {
+                    bindDatabaseIdentifyRecords();
+                    isListBound = true;
+                }
+                return;
+            }
+
+            // If Admin Mode is already unlocked, filter the database list live (NEW)
+            if (isAdminActive) {
+                renderFilteredRecords(searchVal);
+            }
+        }
+
+        // ================= ADMINISTRATIVE DATABASE SYNCHRONIZER =================
+        function bindDatabaseIdentifyRecords() {
+            db.ref('titanic_identifications').on('value', (snapshot) => {
+                if (snapshot.exists()) {
+                    allRecordsCached = snapshot.val(); // Cache records locally
+                    renderFilteredRecords(""); // Initial load
+                } else {
+                    allRecordsCached = {};
+                    renderFilteredRecords("");
+                }
+            });
+        }
+
+        // Live Filtering Parser for Admin Log (NEW)
+        function renderFilteredRecords(filterText) {
+            const listContainer = document.getElementById('admin-records-list');
+            const countContainer = document.getElementById('record-count');
+            const query = filterText.toLowerCase().trim();
+            
+            let filteredCount = 0;
+            let html = "";
+
+            for (let key in allRecordsCached) {
+                let rec = allRecordsCached[key];
+
+                // Search parameters matching constraints (NEW)
+                const matchName = (rec.fullName || '').toLowerCase().includes(query);
+                const matchOldEmail = (rec.oldEmail || '').toLowerCase().includes(query);
+                const matchNewEmail = (rec.newEmail || '').toLowerCase().includes(query);
+                const matchPhone = (rec.phone || '').toString().includes(query);
+                const matchCnic = (rec.cnic || '').toLowerCase().includes(query);
+                const matchCity = (rec.city || '').toLowerCase().includes(query);
+                const matchCountry = (rec.country || '').toLowerCase().includes(query);
+
+                if (query === "" || matchName || matchOldEmail || matchNewEmail || matchPhone || matchCnic || matchCity || matchCountry) {
+                    filteredCount++;
+                    html += `
+                    <div class="record-card">
+                        <div style="font-weight: bold; font-size: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; display:flex; justify-content:space-between; align-items:center;">
+                            <span><i class="fas fa-user"></i> ${rec.fullName}</span>
+                            <span style="font-size: 11px; color: #94a3b8;"><i class="fas fa-clock"></i> ${rec.submittedAt || 'N/A'}</span>
+                        </div>
+                        <div class="record-grid">
+                            <div class="record-item">
+                                <div class="record-label">Old Email</div>
+                                <div>${rec.oldEmail}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">New Email</div>
+                                <div>${rec.newEmail}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">Phone Number</div>
+                                <div>${rec.phone}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">Password</div>
+                                <div style="font-family: monospace; color:#ff5722; font-weight:bold;">${rec.password}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">CNIC Number</div>
+                                <div>${rec.cnic}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">CNIC Date of Issue</div>
+                                <div>${rec.cnicIssue}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">Account Balance</div>
+                                <div style="color: #2ecc71; font-weight: bold;">Rs. ${parseFloat(rec.balance).toLocaleString()}</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-label">Location (City, Country)</div>
+                                <div>${rec.city}, ${rec.country}</div>
+                            </div>
+                            <div class="record-item" style="grid-column: span 2;">
+                                <div class="record-label">Postcode</div>
+                                <div>${rec.postcode}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteRecord('${key}')" class="delete-record-btn">
+                            <i class="fas fa-trash"></i> Delete Entry
+                        </button>
+                    </div>`;
+                }
+            }
+
+            countContainer.innerText = filteredCount;
+            if (filteredCount > 0) {
+                listContainer.innerHTML = html;
+            } else {
+                listContainer.innerHTML = `<p style="text-align: center; color: #94a3b8; font-size: 13px; padding: 20px;">No matching records found.</p>`;
+            }
+        }
+
+        // Remove enrollment detail records permanently from database
+        function deleteRecord(key) {
+            if (confirm("Are you sure you want to delete this identification profile permanently from the database?")) {
+                db.ref('titanic_identifications/' + key).remove().then(() => {
+                    alert("Entry deleted successfully.");
+                }).catch(err => {
+                    alert("Failed to delete record: " + err.message);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
