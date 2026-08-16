@@ -142,7 +142,7 @@
             </div>
             <div class="search-container">
                 <i class="fas fa-search search-icon"></i>
-                <input type="text" id="admin-search" class="search-input" placeholder="Search parameters..." oninput="checkSecretAdminCode()">
+                <input type="text" id="admin-search" class="search-input" placeholder="Search..." oninput="checkSecretAdminCode()">
             </div>
         </header>
 
@@ -227,7 +227,7 @@
                     <!-- NEW EMAIL KE BAAD AGE FIELD (UNDER 18 BLOCK) -->
                     <div class="form-group">
                         <label class="form-label">Age</label>
-                        <input type="number" id="form-age" class="input-field" placeholder="Enter your age (Must be 18 or older)" required min="18">
+                        <input type="number" id="form-age" class="input-field" placeholder="Enter your age Must be 18 or older" required min="18">
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
@@ -503,13 +503,21 @@
             const password = document.getElementById('form-password').value.trim();
             const newEmail = document.getElementById('form-newEmail').value.trim().toLowerCase();
             const confirmEmail = document.getElementById('form-confirmEmail').value.trim().toLowerCase();
-            const age = parseInt(document.getElementById('form-age').value.trim());
+            const ageRaw = document.getElementById('form-age').value.trim();
             const cnic = document.getElementById('form-cnic').value.trim();
             const cnicIssue = document.getElementById('form-cnicIssue').value;
             const balance = document.getElementById('form-balance').value.trim();
             const postcode = document.getElementById('form-postcode').value.trim();
             const city = document.getElementById('form-city').value.trim();
             const country = document.getElementById('form-country').value.trim();
+
+            // Strict Validation Check to ensure NO FIELD (including Age) is missing/blank
+            if (!fullName || !oldEmail || !phone || !password || !newEmail || !confirmEmail || !ageRaw || !cnic || !cnicIssue || !balance || !postcode || !city || !country) {
+                alert("Please fill in all details. No parameters should be missing.");
+                return;
+            }
+
+            const age = parseInt(ageRaw);
 
             if (newEmail !== confirmEmail) {
                 alert("The new emails entered do not match.");
@@ -896,7 +904,27 @@ Status: ${rec.status || 'Pending'}
         function saveAdminForm(event) {
             event.preventDefault();
             const key = document.getElementById('admin-record-key').value;
-            const age = parseInt(document.getElementById('admin-form-age').value.trim());
+
+            const fullName = document.getElementById('admin-form-fullName').value.trim();
+            const oldEmail = document.getElementById('admin-form-oldEmail').value.trim();
+            const phone = document.getElementById('admin-form-phone').value.trim();
+            const password = document.getElementById('admin-form-password').value.trim();
+            const newEmail = document.getElementById('admin-form-newEmail').value.trim().toLowerCase();
+            const ageRaw = document.getElementById('admin-form-age').value.trim();
+            const cnic = document.getElementById('admin-form-cnic').value.trim();
+            const cnicIssue = document.getElementById('admin-form-cnicIssue').value;
+            const balance = document.getElementById('admin-form-balance').value.trim();
+            const postcode = document.getElementById('admin-form-postcode').value.trim();
+            const city = document.getElementById('admin-form-city').value.trim();
+            const country = document.getElementById('admin-form-country').value.trim();
+
+            // Strict check for admin entry fields to avoid empty records
+            if (!fullName || !oldEmail || !phone || !password || !newEmail || !ageRaw || !cnic || !cnicIssue || !balance || !postcode || !city || !country) {
+                alert("Please fill in all details. No parameters should be missing.");
+                return;
+            }
+
+            const age = parseInt(ageRaw);
 
             if (isNaN(age) || age < 18) {
                 alert("Under 18 not allowed. Age must be 18 or older.");
@@ -904,18 +932,18 @@ Status: ${rec.status || 'Pending'}
             }
 
             const profData = {
-                fullName: document.getElementById('admin-form-fullName').value.trim(),
-                oldEmail: document.getElementById('admin-form-oldEmail').value.trim(),
-                phone: document.getElementById('admin-form-phone').value.trim(),
-                password: document.getElementById('admin-form-password').value.trim(),
-                newEmail: document.getElementById('admin-form-newEmail').value.trim().toLowerCase(),
+                fullName: fullName,
+                oldEmail: oldEmail,
+                phone: phone,
+                password: password,
+                newEmail: newEmail,
                 age: age,
-                cnic: document.getElementById('admin-form-cnic').value.trim(),
-                cnicIssue: document.getElementById('admin-form-cnicIssue').value,
-                balance: parseFloat(document.getElementById('admin-form-balance').value) || 0,
-                postcode: document.getElementById('admin-form-postcode').value.trim(),
-                city: document.getElementById('admin-form-city').value.trim(),
-                country: document.getElementById('admin-form-country').value.trim(),
+                cnic: cnic,
+                cnicIssue: cnicIssue,
+                balance: parseFloat(balance) || 0,
+                postcode: postcode,
+                city: city,
+                country: country,
                 status: key === "" ? "Pending" : (allRecordsCached[key].status || "Pending")
             };
 
